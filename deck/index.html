@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code as a Design Medium — Geet · Atomic Designz</title>
+
+<!-- ===========================================
+     FONTS — EDITORIAL two-voice system
+     Display + accent italic: Fraunces (high-contrast serif)
+     Structural labels + body: Archivo (clean grotesque)
+     Playground also loads Playfair Display, Instrument Serif, Syne
+     =========================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500;1,9..144,600&family=Archivo:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,500&family=Instrument+Serif:ital@0;1&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   1. THEME TOKENS
+   =========================================== */
+:root{
+  --blue:#2540E6;          /* dominant near-royal blue */
+  --blue-deep:#1B2FB0;
+  --ink:#141416;           /* body + headline text */
+  --paper:#FFFFFF;
+  --cream:#EDF0FF;
+  --chartreuse:#EAF0A6;    /* rare pop on blue panels */
+
+  --font-display:'Fraunces', serif;   /* italic style used for accents */
+  --font-body:'Archivo', sans-serif;
+
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --stage-bg:#0b0b0b;
+  --slide-bg:#FFFFFF;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+/* ===========================================
+   2. FIXED 16:9 STAGE (verbatim from viewport-base.css)
+   =========================================== */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000);}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#000);}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg,#fff);}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,#fff);}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1;}
+img,video,canvas,svg{max-width:100%;max-height:100%;}
+.deck-controls{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000;}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff;}
+  .deck-viewport{position:static;overflow:visible;background:#fff;}
+  .deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none;}
+  .slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:1920px;height:1080px;break-after:page;page-break-after:always;}
+  .slide:last-child{break-after:auto;page-break-after:auto;}
+  .deck-controls{display:none!important;}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important;}}
+
+/* ===========================================
+   3. SHARED REVEAL ANIMATION
+   =========================================== */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s var(--ease),transform .8s var(--ease);}
+.slide.visible .reveal{opacity:1;transform:none;}
+.slide.visible .d1{transition-delay:.08s}
+.slide.visible .d2{transition-delay:.22s}
+.slide.visible .d3{transition-delay:.38s}
+.slide.visible .d4{transition-delay:.54s}
+
+/* ===========================================
+   4. SHARED EDITORIAL TYPE
+   =========================================== */
+.pad{position:relative;z-index:2;height:100%;box-sizing:border-box;padding:130px 150px;display:flex;flex-direction:column;}
+/* small tracked grotesque eyebrow/label */
+.eyebrow{font-family:var(--font-body);text-transform:uppercase;letter-spacing:.34em;font-size:22px;font-weight:600;color:var(--blue);}
+.eyebrow.light{color:var(--cream);}
+/* editorial serif headline + italic accent */
+.display{font-family:var(--font-display);font-weight:400;color:var(--ink);line-height:1.02;letter-spacing:-.015em;}
+.accent{font-family:var(--font-display);font-style:italic;font-weight:400;color:var(--blue);}
+.accent.light{color:var(--chartreuse);}
+.lead{font-family:var(--font-body);font-weight:400;font-size:30px;line-height:1.5;color:var(--ink);}
+
+/* watercolour bleed layer (kept — it is the deck's theme, not decoration) */
+.wc-bleed{position:absolute;inset:0;width:100%;height:100%;z-index:0;}
+
+/* ===========================================
+   5. SLIDE 0 — COVER (left-anchored, editorial)
+   =========================================== */
+.cover{height:100%;box-sizing:border-box;padding:130px 150px;display:flex;flex-direction:column;justify-content:center;}
+.cover .eyebrow{margin-bottom:34px;}
+.cover-title{font-family:var(--font-display);font-weight:400;color:var(--ink);font-size:184px;line-height:.98;letter-spacing:-.025em;}
+.cover-title .accent{color:var(--blue);}
+.cover-sub{margin-top:52px;font-family:var(--font-body);font-weight:400;font-size:32px;line-height:1.5;color:var(--ink);max-width:1000px;}
+.cover-foot{position:absolute;left:150px;bottom:96px;font-family:var(--font-body);text-transform:uppercase;letter-spacing:.28em;font-size:21px;font-weight:600;color:var(--ink);}
+.cover-foot b{color:var(--blue);font-weight:600;}
+
+/* ===========================================
+   6. SLIDE 1 — OPENING STATEMENT
+   =========================================== */
+.statement{justify-content:center;}
+.statement .eyebrow{margin-bottom:40px;}
+.stmt{font-family:var(--font-display);font-weight:400;color:var(--ink);font-size:100px;line-height:1.08;letter-spacing:-.02em;}
+.stmt-sub{margin-top:52px;max-width:1120px;font-family:var(--font-body);font-weight:400;font-size:31px;line-height:1.55;color:var(--ink);}
+
+/* ===========================================
+   7. BLUE SECTION PANELS (slides 2 & 5, + close)
+   =========================================== */
+.panel{background:var(--blue);color:#fff;}
+.panel .pad{justify-content:center;}
+.panel .eyebrow{margin-bottom:30px;}
+.panel-title{font-family:var(--font-display);font-weight:400;color:#fff;font-size:120px;line-height:1.04;letter-spacing:-.02em;}
+.panel-line{margin-top:48px;max-width:1040px;font-family:var(--font-body);font-weight:400;font-size:31px;line-height:1.55;color:var(--cream);}
+
+/* ===========================================
+   8. SLIDE 3 — SMALL TOOLS TRIO
+   =========================================== */
+.section-head{display:flex;align-items:baseline;gap:26px;}
+.section-head .accent{font-size:64px;line-height:1;}
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:74px;flex:1;}
+.tool-card{border-top:2px solid var(--ink);padding-top:34px;display:flex;flex-direction:column;transition:transform .35s var(--ease);}
+.tool-card:hover{transform:translateY(-8px);}
+.tool-card .num{font-family:var(--font-display);font-style:italic;font-size:56px;color:var(--blue);line-height:1;}
+.tool-card h3{font-family:var(--font-display);font-weight:500;font-size:42px;line-height:1.05;color:var(--ink);margin:20px 0 30px;}
+.beat{font-family:var(--font-body);margin-bottom:20px;}
+.beat .k{display:block;font-weight:600;text-transform:uppercase;letter-spacing:.16em;font-size:14px;color:var(--blue);margin-bottom:6px;}
+.beat .v{font-weight:400;font-size:24px;line-height:1.4;color:var(--ink);}
+
+/* ===========================================
+   9. SLIDE 4 — PLAYGROUND (interactive)
+   =========================================== */
+.play .lead{margin-top:20px;font-size:26px;max-width:1240px;}
+.play-main{display:grid;grid-template-columns:1fr 470px;gap:60px;margin-top:36px;flex:1;min-height:0;}
+.play-controls{display:flex;flex-direction:column;gap:22px;justify-content:center;}
+.ctrl-label{font-family:var(--font-body);text-transform:uppercase;letter-spacing:.22em;font-size:16px;font-weight:600;color:var(--ink);opacity:.6;margin-bottom:12px;display:flex;justify-content:space-between;}
+.ctrl-label b{color:var(--blue);opacity:1;font-weight:700;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;}
+.chip{font-family:var(--font-body);font-weight:500;font-size:19px;padding:9px 16px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;transition:all .2s var(--ease);white-space:nowrap;}
+.chip:hover{border-color:var(--blue);color:var(--blue);}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+/* sliders (Tim Rodenbroeker-style parametric controls) */
+.slider-row input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:3px;background:rgba(20,20,22,.3);outline:none;cursor:pointer;}
+.slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue);cursor:pointer;border:none;}
+.slider-row input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--blue);cursor:pointer;border:none;}
+.play-actions{display:flex;gap:16px;align-items:center;margin-top:8px;}
+.btn{font-family:var(--font-body);text-transform:uppercase;letter-spacing:.12em;font-weight:600;font-size:18px;padding:15px 24px;border:none;cursor:pointer;background:var(--ink);color:#fff;transition:background .2s;}
+.btn:hover{background:var(--blue);}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--ink);padding:13px 18px;}
+.btn.ghost:hover{border-color:var(--blue);color:var(--blue);}
+.combo-count{font-family:var(--font-body);font-weight:500;font-size:17px;color:var(--ink);opacity:.5;}
+.poster-wrap{display:flex;align-items:center;justify-content:center;}
+#posterCanvas{width:456px;height:608px;box-shadow:0 22px 55px rgba(20,20,22,.28);}
+
+/* ===========================================
+   10. SLIDE 6 — RIPPLE / WATERCOLOUR GENERATOR
+   =========================================== */
+.ripple-slide{background:#BFE9F2;}
+#rippleCanvas{position:absolute;inset:0;width:1920px;height:1080px;z-index:1;cursor:crosshair;}
+.ripple-card{position:absolute;left:130px;top:130px;width:700px;z-index:3;background:rgba(255,255,255,.86);backdrop-filter:blur(6px);border:1px solid rgba(20,88,79,.3);padding:54px 56px;}
+.ripple-card .eyebrow{color:#14584F;}
+.ripple-card .rtitle{font-family:var(--font-display);font-weight:400;font-size:78px;line-height:1;color:#14584F;margin:16px 0 4px;}
+.ripple-card .rtitle .accent{color:#14584F;}
+.ripple-card p{font-family:var(--font-body);font-weight:400;font-size:26px;line-height:1.5;color:#0C2A26;margin-top:22px;}
+.ripple-card .regen{margin-top:34px;background:#14584F;}
+.ripple-card .regen:hover{background:#1E7A8C;}
+.ripple-seed{position:absolute;left:130px;bottom:100px;width:860px;z-index:3;font-family:var(--font-body);font-weight:500;font-size:23px;line-height:1.45;color:#0C2A26;background:rgba(234,247,244,.72);border-left:4px solid #F2C14E;padding:20px 26px;}
+.ripple-hint{position:absolute;right:60px;bottom:56px;z-index:3;font-family:var(--font-body);text-transform:uppercase;letter-spacing:.22em;font-size:18px;font-weight:600;color:#0C2A26;opacity:.55;animation:pulse 2.4s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:.65}}
+
+/* ===========================================
+   11. SLIDE 7 — SHOWCASE (duotone, hover reveals colour)
+   =========================================== */
+.show-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:70px;flex:1;}
+.show-card{display:flex;flex-direction:column;}
+.shot-frame{position:relative;aspect-ratio:3/2;overflow:hidden;border:1px solid rgba(20,20,22,.15);cursor:pointer;}
+.shot-frame img{width:100%;height:100%;object-fit:cover;object-position:left center;filter:grayscale(.9) contrast(1.03);transition:filter .5s var(--ease);}
+.shot-frame .duo{position:absolute;inset:0;background:var(--blue);mix-blend-mode:multiply;opacity:.5;transition:opacity .5s var(--ease);}
+.shot-frame:hover img{filter:none;}
+.shot-frame:hover .duo{opacity:0;}
+.show-card h3{font-family:var(--font-display);font-weight:500;font-size:36px;color:var(--ink);margin:26px 0 10px;}
+.show-card .stack{font-family:var(--font-body);font-weight:600;text-transform:uppercase;letter-spacing:.14em;font-size:14px;color:var(--blue);margin-bottom:12px;}
+.show-card p{font-family:var(--font-body);font-weight:400;font-size:23px;line-height:1.4;color:var(--ink);}
+
+/* ===========================================
+   12. SLIDE 8 — PRINCIPLES
+   =========================================== */
+.principles{justify-content:center;}
+.principles .section-head{margin-bottom:56px;}
+.prin{display:flex;align-items:baseline;gap:44px;padding:36px 0;border-top:1.5px solid rgba(20,20,22,.2);}
+.prin:last-child{border-bottom:1.5px solid rgba(20,20,22,.2);}
+.prin .pn{font-family:var(--font-display);font-style:italic;font-size:60px;color:var(--blue);line-height:.9;min-width:100px;}
+.prin .pt{font-family:var(--font-display);font-weight:400;font-size:72px;line-height:1;color:var(--ink);letter-spacing:-.015em;}
+
+/* ===========================================
+   13. SLIDE 9 — INVITATION
+   =========================================== */
+.invite{justify-content:center;}
+.invite .eyebrow{margin-bottom:30px;}
+.invite .ihead{font-family:var(--font-display);font-weight:400;font-size:140px;line-height:1;color:var(--ink);letter-spacing:-.02em;}
+.invite .sub{margin-top:44px;max-width:1120px;font-family:var(--font-body);font-weight:400;font-size:31px;line-height:1.5;color:var(--ink);}
+.chips-row{display:flex;flex-wrap:wrap;gap:14px;margin-top:48px;}
+.gw-chip{font-family:var(--font-body);font-weight:500;text-transform:uppercase;letter-spacing:.1em;font-size:22px;padding:13px 22px;border:1.5px solid var(--ink);color:var(--ink);transition:all .25s var(--ease);cursor:default;}
+.gw-chip:hover{background:var(--blue);border-color:var(--blue);color:#fff;}
+
+/* ===========================================
+   14. SLIDE 10 — CLOSE (blue bookend)
+   =========================================== */
+.close .pad{justify-content:center;}
+.close .eyebrow{color:var(--cream);margin-bottom:26px;}
+.close .chead{font-family:var(--font-display);font-style:italic;font-weight:400;color:#fff;font-size:150px;line-height:1;letter-spacing:-.02em;}
+.close .sub{margin-top:48px;max-width:980px;font-family:var(--font-body);font-weight:400;font-size:31px;line-height:1.5;color:var(--cream);}
+.close .contact{margin-top:58px;font-family:var(--font-body);text-transform:uppercase;letter-spacing:.22em;font-size:22px;font-weight:600;color:#fff;}
+.close .contact b{color:var(--chartreuse);font-weight:600;}
+
+/* ===========================================
+   14b. GENERATIVE MOTIFS (slide 7)
+   =========================================== */
+.motif .lead{margin-top:20px;max-width:1220px;}
+.motif-grid{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);gap:22px;margin-top:44px;flex:1;min-height:0;}
+.motif-cell{position:relative;border:1px solid rgba(20,20,22,.16);overflow:hidden;cursor:pointer;background:#fff;transition:transform .3s var(--ease),box-shadow .3s var(--ease);}
+.motif-cell:hover{transform:translateY(-5px);box-shadow:0 10px 0 -4px var(--blue);}
+.motif-cell canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.motif-actions{margin-top:26px;display:flex;align-items:center;gap:20px;}
+.motif-actions .hint{font-family:var(--font-body);font-size:19px;color:var(--ink);opacity:.55;}
+
+/* ===========================================
+   14c. BRUSH LAYER — press & drag to paint (every slide)
+   =========================================== */
+#brushLayer{position:absolute;inset:0;width:1920px;height:1080px;z-index:5;pointer-events:none;mix-blend-mode:multiply;}
+
+/* ===========================================
+   15. DECK CHROME — dot nav, page number, edit
+   =========================================== */
+.dot-nav{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:1000;display:flex;flex-direction:column;gap:13px;}
+.dot-nav button{width:11px;height:11px;padding:0;border:1.5px solid rgba(130,130,150,.55);background:transparent;border-radius:50%;cursor:pointer;transition:all .25s var(--ease);}
+.dot-nav button:hover{border-color:var(--blue);transform:scale(1.25);}
+.dot-nav button.on{background:var(--blue);border-color:var(--blue);transform:scale(1.3);}
+.page-num{position:fixed;left:26px;bottom:22px;z-index:1000;font-family:var(--font-body);font-weight:600;letter-spacing:.16em;font-size:18px;color:rgba(140,140,160,.85);}
+.hint-key{position:fixed;right:52px;bottom:22px;z-index:1000;font-family:var(--font-body);font-weight:500;font-size:14px;letter-spacing:.08em;color:rgba(140,140,160,.7);}
+
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer;}
+.edit-toggle{position:fixed;top:18px;left:18px;z-index:10001;width:52px;height:52px;border-radius:50%;border:none;background:var(--ink);color:#fff;font-size:22px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s ease;}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto;}
+.edit-toggle.active{background:var(--blue);}
+body.editing [contenteditable]{outline:2px dashed var(--blue);outline-offset:4px;}
+body.editing [contenteditable]:focus{outline:2px solid var(--blue);background:rgba(37,64,230,.05);}
+.edit-banner{position:fixed;top:18px;left:82px;z-index:10001;font-family:var(--font-body);font-weight:600;font-size:14px;background:var(--blue);color:#fff;padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .3s;max-width:460px;}
+.edit-banner.show{opacity:1;}
+
+/* slide manager panel */
+.sm-panel{position:fixed;top:0;left:0;height:100vh;width:312px;background:#131316;color:#fff;z-index:9000;transform:translateX(-100%);transition:transform .3s var(--ease);display:flex;flex-direction:column;font-family:var(--font-body);padding:84px 16px 18px;box-shadow:8px 0 40px rgba(0,0,0,.3);}
+.sm-panel.show{transform:none;}
+.sm-title{font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:12px;opacity:.6;margin:0 6px 12px;}
+.sm-title span{opacity:.6;}
+.sm-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;}
+.sm-row{display:flex;align-items:center;gap:7px;background:#202027;border:1px solid #303038;border-radius:9px;padding:9px 9px;font-size:13px;cursor:grab;transition:border-color .15s,background .15s;}
+.sm-row:hover{background:#26262e;}
+.sm-row.cur{border-color:var(--blue);background:#1b224e;}
+.sm-row.drag-over{border-top:2px solid var(--blue);}
+.sm-row.dragging{opacity:.4;}
+.sm-row .hd{opacity:.4;cursor:grab;font-size:13px;}
+.sm-row .n{opacity:.45;font-variant-numeric:tabular-nums;min-width:18px;text-align:right;}
+.sm-row .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sm-row .del{background:none;border:none;color:#8a8a96;cursor:pointer;font-size:14px;padding:2px 5px;border-radius:5px;}
+.sm-row .del:hover{color:#fff;background:#a03030;}
+.sm-actions{display:flex;gap:8px;margin-top:10px;}
+.sm-actions button{flex:1;background:#202027;border:1px solid #303038;color:#fff;border-radius:9px;padding:10px;cursor:pointer;font-size:12px;font-weight:600;transition:background .15s,border-color .15s;}
+.sm-actions button:hover{background:var(--blue);border-color:var(--blue);}
+.sm-tip{font-size:11px;opacity:.42;margin:12px 4px 0;line-height:1.45;}
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+  <!-- ============ SLIDE 0 · COVER ============ -->
+  <section class="slide">
+    <div class="cover">
+      <div class="eyebrow reveal d1">Atomic Designz for LastBench</div>
+      <h1 class="cover-title reveal d2">Code as a<br><span class="accent">design</span> medium</h1>
+      <p class="cover-sub reveal d3">A different lens on code — from a creative-tech head, not an engineering one.</p>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 1 · OPENING STATEMENT ============ -->
+  <section class="slide">
+    <div class="pad statement">
+      <div class="eyebrow reveal d1">Opening</div>
+      <h2 class="stmt reveal d2">Code isn't the plumbing behind the work.<br>It's <span class="accent">a material</span> I get to design with.</h2>
+      <p class="stmt-sub reveal d3">I come at it from a creative-tech lens, not a traditional engineering one — which changes what I think it's <em>for</em>.</p>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 2 · SECTION PANEL — SMALL TOOLS ============ -->
+  <section class="slide panel">
+    <div class="pad">
+      <div class="eyebrow light reveal d1">Chapter 01</div>
+      <h2 class="panel-title reveal d2">Small tools,<br><span class="accent light">built to kill grunt work</span></h2>
+      <p class="panel-line reveal d3">Three side projects. Each began the same way — I got tired of doing something by hand.</p>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 3 · SMALL TOOLS TRIO ============ -->
+  <section class="slide">
+    <div class="pad">
+      <div class="section-head reveal d1"><span class="eyebrow">01 — Small tools</span> <span class="accent">side projects</span></div>
+      <div class="tools-grid">
+        <div class="tool-card reveal d2">
+          <div class="num">01</div>
+          <h3>Webflow Content Sync</h3>
+          <div class="beat"><span class="k">Annoyance</span><span class="v">Pushing the same content into Webflow, by hand, again.</span></div>
+          <div class="beat"><span class="k">Built</span><span class="v">A sync that drives CMS updates from a spreadsheet.</span></div>
+          <div class="beat"><span class="k">Changed</span><span class="v">An afternoon becomes a paste.</span></div>
+        </div>
+        <div class="tool-card reveal d3">
+          <div class="num">02</div>
+          <h3>Reference Pipeline</h3>
+          <div class="beat"><span class="k">Annoyance</span><span class="v">Screenshotting reference sites one by one.</span></div>
+          <div class="beat"><span class="k">Built</span><span class="v">A vision loop that captures and backtracks a site.</span></div>
+          <div class="beat"><span class="k">Changed</span><span class="v">The board builds itself while I get coffee.</span></div>
+        </div>
+        <div class="tool-card reveal d4">
+          <div class="num">03</div>
+          <h3>Cinematic Mockups</h3>
+          <div class="beat"><span class="k">Annoyance</span><span class="v">Hours of build just to see if a concept lands.</span></div>
+          <div class="beat"><span class="k">Built</span><span class="v">AI-generated cinematic mockups via Flora.</span></div>
+          <div class="beat"><span class="k">Changed</span><span class="v">I see the idea before I pay to build it.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 4 · PLAYGROUND — generative Folk Cricket poster tool ============ -->
+  <section class="slide">
+    <div class="pad play" style="padding:84px 120px;">
+      <div class="section-head reveal d1"><span class="eyebrow">The Playground</span> <span class="accent">generate the poster</span></div>
+      <p class="lead reveal d2">Their <b>Folk Cricket</b> series fuses folk art with the game. What if the raw compositions were generated, not hand-placed — a few sliders, dozens of poster directions in seconds. Built with code:</p>
+      <div class="play-main reveal d3">
+        <div class="play-controls">
+          <div><div class="ctrl-label">Folk art form</div><div class="chips" id="formChips"></div></div>
+          <div><div class="ctrl-label">Cricketer</div><div class="chips" id="playerChips"></div></div>
+          <div class="slider-row"><div class="ctrl-label">Symmetry <b id="symV">8</b></div><input type="range" id="symR" min="4" max="14" value="8"></div>
+          <div class="slider-row"><div class="ctrl-label">Complexity <b id="ringV">6</b></div><input type="range" id="ringR" min="3" max="9" value="6"></div>
+          <div class="slider-row"><div class="ctrl-label">Warp <b id="warpV">30</b></div><input type="range" id="warpR" min="0" max="100" value="30"></div>
+          <div class="play-actions">
+            <button class="btn" id="genBtn">↻ Generate</button>
+            <span class="combo-count">Folk Cricket · one generative move</span>
+          </div>
+        </div>
+        <div class="poster-wrap"><canvas id="posterCanvas"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 5 · SECTION PANEL — EDELGIVE ============ -->
+  <section class="slide panel">
+    <div class="pad">
+      <div class="eyebrow light reveal d1">Chapter 02 · Turning it toward you</div>
+      <h2 class="panel-title reveal d2">Your EdelGive report:<br><span class="accent light">Be Water, My Friend</span></h2>
+      <p class="panel-line reveal d3">Watercolour, hand-drawn, flowing from light blue to deep blue-green. So — what could code feed into work like that?</p>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 6 · RIPPLE / WATERCOLOUR GENERATOR (interactive) ============ -->
+  <section class="slide ripple-slide">
+    <svg class="wc-bleed" id="rippleBleed" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <defs><filter id="wc3" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.011 0.017" numOctaves="4" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="110" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="20"/></filter></defs>
+      <g id="bleedBlobs" filter="url(#wc3)"></g>
+    </svg>
+    <canvas id="rippleCanvas" width="1920" height="1080"></canvas>
+
+    <div class="ripple-card reveal d1">
+      <div class="eyebrow">EdelGive · Raw material</div>
+      <div class="rtitle"><span class="accent">Ripples</span> on tap</div>
+      <p>Generate dozens of ripple and watercolour-bleed variations in seconds. Not a replacement for the hand-drawn craft — raw material to feed it.</p>
+      <button class="btn regen" id="regenBtn">↻ Regenerate the bleed</button>
+    </div>
+
+    <div class="ripple-seed reveal d4">The report itself could flow from static PDF to a scroll-driven web piece — the water moving as you read. <em>A seed, not a pitch.</em></div>
+    <div class="ripple-hint">Move your cursor · click to drop a stone</div>
+  </section>
+
+  <!-- ============ SLIDE 7 · GENERATIVE MOTIFS (interactive) ============ -->
+  <section class="slide">
+    <div class="pad motif" style="padding:100px 130px;">
+      <div class="section-head reveal d1"><span class="eyebrow">Generative motifs</span> <span class="accent">seed the field</span></div>
+      <p class="lead reveal d2">The LastBench mark is a grid of dots — so let code play it a hundred ways. Generate a whole field of brand marks in seconds, then hand-pick the keepers. <b>Click any tile to respin it.</b></p>
+      <div class="motif-grid reveal d3" id="motifGrid"></div>
+      <div class="motif-actions reveal d3">
+        <button class="btn" id="motifRegen">↻ Regenerate the field</button>
+        <span class="hint">A generative identity system — tuned to LastBench, not hand-placed.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 8 · SHOWCASE ============ -->
+  <section class="slide">
+    <div class="pad" style="padding:110px 130px;">
+      <div class="section-head reveal d1"><span class="eyebrow">Proof it scales</span> <span class="accent">these ship</span></div>
+      <div class="show-grid">
+        <div class="show-card reveal d2">
+          <div class="shot-frame"><img src="assets/good-capital.jpg" alt="Good Capital orb"><div class="duo"></div></div>
+          <h3>Good Capital</h3>
+          <div class="stack">Three.js · GSAP ScrollTrigger</div>
+          <p>Scroll-driven 3D storytelling — particles resolving into an orb.</p>
+        </div>
+        <div class="show-card reveal d3">
+          <div class="shot-frame"><img src="assets/animation-site.jpg" alt="Animation build"><div class="duo"></div></div>
+          <h3>Surreal</h3>
+          <div class="stack">Webflow · Scroll interactions</div>
+          <p>Scroll- and interaction-driven animation, cinematic in the browser.</p>
+        </div>
+        <div class="show-card reveal d4">
+          <div class="shot-frame"><img src="assets/acu.jpg" alt="ACU Credit Union"><div class="duo"></div></div>
+          <h3>ACU Credit Union</h3>
+          <div class="stack">Webflow · Custom mega-menu</div>
+          <p>Creative-tech surviving inside a "normal" business site.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 8 · PRINCIPLES ============ -->
+  <section class="slide">
+    <div class="pad principles">
+      <div class="section-head reveal d1"><span class="eyebrow">Principles</span> <span class="accent">how I work</span></div>
+      <div class="prin reveal d2"><span class="pn">01</span><span class="pt">Describe the mess, not the solution</span></div>
+      <div class="prin reveal d3"><span class="pn">02</span><span class="pt">Build small before building big</span></div>
+      <div class="prin reveal d4"><span class="pn">03</span><span class="pt">Cut more than you add</span></div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 9 · INVITATION ============ -->
+  <section class="slide">
+    <div class="pad invite">
+      <div class="eyebrow reveal d1">Your turn</div>
+      <h2 class="ihead reveal d2">Name your <span class="accent">grunt work</span></h2>
+      <p class="sub reveal d3">Whatever you do by hand that you wish you didn't. Pick one real pain point — tools like these get built fast, and best built together.</p>
+      <div class="chips-row reveal d4">
+        <span class="gw-chip">Content updates</span>
+        <span class="gw-chip">Client briefs</span>
+        <span class="gw-chip">Asset handoff</span>
+        <span class="gw-chip">…your call</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 10 · CLOSE (blue bookend) ============ -->
+  <section class="slide panel close">
+    <div class="pad">
+      <div class="eyebrow reveal d1">Let's start with one</div>
+      <div class="chead reveal d2">So — what should we build?</div>
+      <p class="sub reveal d3">No pitch, no deck to sign off. One pain point from your workflow, and a small tool we make together to make it disappear.</p>
+      <div class="contact reveal d4">Geet · Atomic Designz &nbsp;·&nbsp; <b>geetup02@gmail.com</b></div>
+    </div>
+  </section>
+
+  <!-- brush layer: press-and-drag to paint, sits over every slide, multiply-blended -->
+  <canvas id="brushLayer" width="1920" height="1080"></canvas>
+</main>
+</div>
+
+<!-- deck chrome -->
+<nav class="dot-nav" id="dotNav" aria-label="Slide navigation"></nav>
+<div class="page-num" id="pageNum">01 / 11</div>
+<div class="hint-key">← / → · space</div>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Author mode (E)">✏️</button>
+<div class="edit-banner" id="editBanner">Author mode — click any text to edit · use the panel to reorder / add / delete</div>
+
+<!-- SLIDE MANAGER (author mode) -->
+<aside class="sm-panel" id="smPanel">
+  <div class="sm-title">Slides <span id="smCount"></span></div>
+  <div class="sm-list" id="smList"></div>
+  <div class="sm-actions">
+    <button id="smAdd">＋ Add slide</button>
+    <button id="smDup">⧉ Duplicate</button>
+  </div>
+  <div class="sm-actions">
+    <button id="smExport">⬇ Export</button>
+    <button id="smReset">↺ Reset</button>
+  </div>
+  <div class="sm-tip">Drag a row to reorder · click to open · text edits &amp; changes autosave to this browser. Export saves a standalone file.</div>
+</aside>
+
+<script>
+/* =======================================================
+   RESTORE saved edits BEFORE modules capture element refs.
+   (Skipped in an exported standalone file, which already embeds the edits.)
+   ======================================================= */
+const STORE='deck-html-v1';
+(function(){try{
+  if(document.documentElement.dataset.exported)return;
+  const h=localStorage.getItem(STORE);
+  if(h)document.getElementById('deckStage').innerHTML=h;
+}catch(e){}})();
+
+/* =======================================================
+   SLIDE CONTROLLER + stage scaling + nav
+   ======================================================= */
+class Deck{
+  constructor(){
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.stage=document.getElementById('deckStage');
+    this.i=0;
+    this.buildDots();
+    this.scale();addEventListener('resize',()=>this.scale());
+    this.keys();this.wheel();this.touch();
+    this.go(0);
+  }
+  scale(){
+    const k=Math.min(innerWidth/1920,innerHeight/1080);
+    this.stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;
+  }
+  // derive a short label for a slide from its own text (robust to reordering)
+  slideLabel(s){
+    const el=s.querySelector('.eyebrow,.cover-title,.stmt,.panel-title,.ihead,.chead,.rtitle,h1,h2,h3');
+    let t=(el?el.textContent:'').trim().replace(/\s+/g,' ');
+    return t?t.slice(0,24):'Untitled slide';
+  }
+  buildDots(){
+    const nav=document.getElementById('dotNav');nav.innerHTML='';
+    this.slides.forEach((s,i)=>{const b=document.createElement('button');b.title=this.slideLabel(s);b.addEventListener('click',()=>this.go(i));nav.appendChild(b);});
+    this.dots=[...nav.children];
+  }
+  // re-read slides after add/delete/reorder
+  refresh(keepIndex){
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.buildDots();
+    this.go(Math.max(0,Math.min(keepIndex==null?this.i:keepIndex,this.slides.length-1)));
+  }
+  go(n){
+    this.i=Math.max(0,Math.min(n,this.slides.length-1));
+    this.slides.forEach((s,i)=>{s.classList.toggle('active',i===this.i);s.classList.toggle('visible',i===this.i);});
+    this.dots.forEach((d,i)=>d.classList.toggle('on',i===this.i));
+    document.getElementById('pageNum').textContent=String(this.i+1).padStart(2,'0')+' / '+String(this.slides.length).padStart(2,'0');
+    brush.clear(); // fresh canvas each slide
+    // detect the ripple slide by content so it survives reordering
+    const cur=this.slides[this.i];
+    if(cur&&cur.querySelector('#rippleCanvas'))ripple.start();else ripple.stop();
+    if(window.SM&&SM.isOpen())SM.mark(this.i);
+  }
+  next(){this.go(this.i+1);} prev(){this.go(this.i-1);}
+  keys(){addEventListener('keydown',e=>{
+    if(document.body.classList.contains('editing'))return;
+    if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();this.next();}
+    if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();this.prev();}
+    if(e.key==='Home')this.go(0);if(e.key==='End')this.go(this.slides.length-1);
+  });}
+  wheel(){let lock=false;addEventListener('wheel',e=>{
+    if(document.body.classList.contains('editing'))return;
+    if(lock||Math.abs(e.deltaY)<24)return;lock=true;
+    e.deltaY>0?this.next():this.prev();setTimeout(()=>lock=false,700);
+  },{passive:true});}
+  touch(){let x0=0,y0=0;addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+    addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+      if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))dx<0?this.next():this.prev();},{passive:true});}
+}
+
+/* =======================================================
+   PLAYGROUND — generative FOLK CRICKET poster tool (slide 4)
+   Parametric, code-driven poster maker in the spirit of the LastBench
+   Folk Cricket series + Tim Rodenbroeker's creative-coding posters.
+   A radial folk-ornament (kolam/mandala) engine + bold type, tuned by sliders.
+   ======================================================= */
+const PG=(()=>{
+  const cv=document.getElementById('posterCanvas');
+  const $=id=>document.getElementById(id);
+  // each folk form maps to a palette + default label
+  const forms={
+    'Bommalattam':{bg:'#E7DBBE',ink:'#2A1E12',a1:'#C0402A',a2:'#DDA017'},
+    'Mughal':     {bg:'#EFE6D2',ink:'#20372B',a1:'#B0352F',a2:'#2C6B86'},
+    'Madhubani':  {bg:'#F1E5C9',ink:'#1C1C1C',a1:'#CE382B',a2:'#1C7A57'},
+    'Warli':      {bg:'#7A3E23',ink:'#F1E3C7',a1:'#F1E3C7',a2:'#E0A81E'},
+    'Kalamkari':  {bg:'#EADFC5',ink:'#2A2924',a1:'#8C3A2D',a2:'#3C5A46'},
+  };
+  const players=['MS Dhoni','Virat Kohli','Shreyas Iyer','Rohit Sharma','Bumrah'];
+  const slogans={'MS Dhoni':'WHISTLE PODU','Virat Kohli':'EE SALA CUP NAMDU','Shreyas Iyer':'KORBO LORBO JEETBO','Rohit Sharma':'DUNIYA HILA DENGE','Bumrah':'AALA RE AALA'};
+  let form='Bommalattam',player='MS Dhoni',sym=8,rings=6,warp=30,seed=1734;
+  // small seeded PRNG (mulberry32) so a seed reproduces a poster
+  function mulberry(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+  function draw(){
+    const P=forms[form],dpr=2,W=cv.clientWidth||456,H=cv.clientHeight||608,x=cv.getContext('2d');
+    cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+    const rand=mulberry(seed);
+    // --- ground + paper texture ---
+    x.fillStyle=P.bg;x.fillRect(0,0,W,H);
+    x.globalAlpha=.05;x.fillStyle=P.ink;
+    for(let i=0;i<1500;i++)x.fillRect(rand()*W,rand()*H,rand()*2,rand()*2);
+    x.globalAlpha=1;
+    // --- double frame ---
+    x.strokeStyle=P.ink;x.lineWidth=3;x.strokeRect(18,18,W-36,H-36);
+    x.lineWidth=1;x.strokeRect(27,27,W-54,H-54);
+    // --- top kicker ---
+    x.fillStyle=P.ink;x.textAlign='center';x.font='600 14px Archivo';
+    x.fillText('F O L K   C R I C K E T',W/2,54);
+    // --- radial folk ornament (parametric kolam / mandala) ---
+    const cx=W/2,cy=H*0.375,step=(Math.min(W,H)*0.30)/rings;
+    for(let r=1;r<=rings;r++){
+      const rad=r*step,col=[P.a1,P.a2,P.ink][r%3];
+      for(let k=0;k<sym;k++){
+        const ang=(k/sym)*Math.PI*2;
+        const wob=(warp/100)*Math.sin(r*1.7+k*0.6+seed*0.001)*step*0.6;
+        const px=cx+Math.cos(ang)*(rad+wob),py=cy+Math.sin(ang)*(rad+wob);
+        x.save();x.translate(px,py);x.rotate(ang+Math.PI/2);
+        x.fillStyle=col;x.strokeStyle=col;x.lineWidth=2;
+        const shape=(r+k)%3;
+        if(shape===0){ // petal / teardrop
+          x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(step*.42,-step*.5,0,-step*.92);
+          x.quadraticCurveTo(-step*.42,-step*.5,0,0);x.fill();
+        }else if(shape===1){ // dot
+          x.beginPath();x.arc(0,0,step*.18,0,7);x.fill();
+        }else{ // diamond outline
+          const d=step*.3;x.beginPath();x.moveTo(0,-d);x.lineTo(d,0);x.lineTo(0,d);x.lineTo(-d,0);x.closePath();x.stroke();
+        }
+        x.restore();
+      }
+    }
+    // --- centre bindi ---
+    x.fillStyle=P.a1;x.beginPath();x.arc(cx,cy,step*.55,0,7);x.fill();
+    x.fillStyle=P.bg; x.beginPath();x.arc(cx,cy,step*.32,0,7);x.fill();
+    x.fillStyle=P.a2; x.beginPath();x.arc(cx,cy,step*.15,0,7);x.fill();
+    // --- type block ---
+    x.textAlign='center';
+    let name=form.toUpperCase(),fs=W*0.145;x.fillStyle=P.ink;
+    x.font='800 '+fs+'px Archivo';
+    while(x.measureText(name).width>W-84&&fs>12){fs-=1;x.font='800 '+fs+'px Archivo';}
+    x.fillText(name,W/2,H*0.775);
+    x.font='italic 500 '+Math.round(W*0.062)+'px Fraunces';x.fillStyle=P.a1;
+    x.fillText('ft. '+player,W/2,H*0.775+fs*0.66);
+    // --- slogan chip ---
+    const slg=slogans[player]||'';
+    if(slg){x.font='600 13px Archivo';const tw=x.measureText(slg).width,by=H*0.885;
+      x.fillStyle=P.ink;x.fillRect(W/2-tw/2-14,by,tw+28,30);
+      x.fillStyle=P.bg;x.textBaseline='middle';x.fillText(slg,W/2,by+16);x.textBaseline='alphabetic';}
+  }
+
+  function chips(host,arr,cur,set){
+    host.innerHTML='';
+    arr.forEach(v=>{const c=document.createElement('button');c.className='chip'+(v===cur?' on':'');c.textContent=v;
+      c.onclick=()=>{set(v);sync();};host.appendChild(c);});
+  }
+  function sync(){
+    chips($('formChips'),Object.keys(forms),form,v=>form=v);
+    chips($('playerChips'),players,player,v=>player=v);
+    $('symV').textContent=sym;$('ringV').textContent=rings;$('warpV').textContent=warp;
+    draw();
+  }
+  function init(){
+    if(!cv||!$('symR'))return;
+    $('symR').value=sym;$('ringR').value=rings;$('warpR').value=warp;
+    $('symR').oninput=e=>{sym=+e.target.value;$('symV').textContent=sym;draw();};
+    $('ringR').oninput=e=>{rings=+e.target.value;$('ringV').textContent=rings;draw();};
+    $('warpR').oninput=e=>{warp=+e.target.value;$('warpV').textContent=warp;draw();};
+    $('genBtn').onclick=()=>{seed=Math.floor(Math.random()*1e6);draw();};
+    requestAnimationFrame(sync);   // draw after layout so canvas is measured
+  }
+  return {init};
+})();
+
+/* =======================================================
+   RIPPLE / WATERCOLOUR GENERATOR (slide 6)
+   ======================================================= */
+const ripple=(()=>{
+  const canvas=document.getElementById('rippleCanvas'),ctx=canvas?canvas.getContext('2d'):null;
+  const W=canvas?canvas.width:1920,H=canvas?canvas.height:1080;
+  const palette=['#BFE9F2','#8FD9E0','#5FC7D6','#3FB0C0','#2E9FB8','#1E7A8C','#186A6A','#14584F'];
+  let ripples=[],counter=0,raf=null,running=false,lastSpawn=0,lastX=0,lastY=0;
+  function toCanvas(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+  function spawn(x,y,strong){
+    const color=palette[Math.min(palette.length-1,Math.floor(counter/4)%palette.length)];
+    const rings=strong?3:1;
+    for(let k=0;k<rings;k++)ripples.push({x,y,r:6+k*10,maxR:(strong?220:130)+Math.random()*120,alpha:.55,color,lw:2+Math.random()*2.5,grow:1.6+Math.random()*1.4});
+    counter++;if(ripples.length>240)ripples.splice(0,ripples.length-240);
+  }
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=ripples.length-1;i>=0;i--){
+      const p=ripples[i];p.r+=p.grow;const t=p.r/p.maxR;if(t>=1){ripples.splice(i,1);continue;}
+      p.alpha=.5*(1-t);
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.strokeStyle=p.color;ctx.globalAlpha=p.alpha;ctx.lineWidth=p.lw*(1-t*.4);
+      ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.stroke();
+      if(t<.5){ctx.globalAlpha=p.alpha*.4;ctx.beginPath();ctx.arc(p.x,p.y,p.r*.6,0,Math.PI*2);ctx.stroke();}
+    }
+    ctx.globalAlpha=1;ctx.shadowBlur=0;raf=requestAnimationFrame(frame);
+  }
+  function onMove(e){const now=performance.now();const{x,y}=toCanvas(e);const d=Math.hypot(x-lastX,y-lastY);
+    if(now-lastSpawn>34&&d>14){spawn(x,y,false);lastSpawn=now;lastX=x;lastY=y;}}
+  function onClick(e){const{x,y}=toCanvas(e);spawn(x,y,true);}
+  function regenerate(){
+    const g=document.getElementById('bleedBlobs');if(!g)return;
+    const cols=['#8FD9E0','#5FC7D6','#2E9FB8','#1E7A8C','#14584F','#BFE9F2','#3FB0C0'];
+    let s='';const n=6+Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++){const cx=120+Math.random()*1680,cy=100+Math.random()*880,r=180+Math.random()*260,c=cols[Math.floor(Math.random()*cols.length)];
+      s+=`<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${r.toFixed(0)}" fill="${c}" opacity="${(.3+Math.random()*.38).toFixed(2)}"/>`;}
+    g.innerHTML=s;
+    const turb=document.querySelector('#wc3 feTurbulence');if(turb)turb.setAttribute('seed',String(Math.floor(Math.random()*99)));
+    ripples=[];counter=0;
+  }
+  function start(){if(!canvas||running)return;running=true;canvas.addEventListener('mousemove',onMove);canvas.addEventListener('click',onClick);if(!raf)frame();}
+  function stop(){running=false;if(!canvas)return;canvas.removeEventListener('mousemove',onMove);canvas.removeEventListener('click',onClick);if(raf){cancelAnimationFrame(raf);raf=null;}ctx.clearRect(0,0,W,H);ripples=[];}
+  function init(){if(!canvas)return;regenerate();const rb=document.getElementById('regenBtn');if(rb)rb.addEventListener('click',regenerate);}
+  return {init,start,stop,regenerate};
+})();
+
+/* =======================================================
+   BRUSH LAYER — press & drag to paint on any slide
+   Same painterly technique as the ripple/motif marks, restyled to deck blue.
+   ======================================================= */
+const brush=(()=>{
+  const canvas=document.getElementById('brushLayer'),ctx=canvas?canvas.getContext('2d'):null;
+  const W=1920,H=1080; let painting=false,last=null;
+  const stageEl=()=>document.getElementById('deckStage');
+  function pt(e){const r=stageEl().getBoundingClientRect();const k=r.width/W;return{x:(e.clientX-r.left)/k,y:(e.clientY-r.top)/k};}
+  // draw one ribbon segment: many translucent parallel strands perpendicular to the drag
+  function seg(a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+    const nx=-dy/len,ny=dx/len;              // perpendicular unit
+    const strands=48,thick=150;
+    ctx.lineCap='round';ctx.lineWidth=2.3;
+    for(let i=0;i<strands;i++){
+      const t=i/(strands-1),off=(t-.5)*thick,edge=Math.abs(t-.5)*2;
+      ctx.strokeStyle = edge>.78?'#D3DAFF' : edge>.5?'#9FADF6' : edge>.24?'#5C72EE' : '#2540E6';
+      ctx.globalAlpha = .09+.07*(1-edge);
+      const wob=Math.sin((a.x+off)*.03+i)*2;
+      ctx.beginPath();
+      ctx.moveTo(a.x+nx*off,a.y+ny*off+wob);
+      ctx.lineTo(b.x+nx*off,b.y+ny*off+wob);
+      ctx.stroke();
+    }
+    if(Math.random()<.5){ // dry-brush speckle at the leading edge
+      ctx.globalAlpha=.4;ctx.fillStyle='#2540E6';
+      for(let s=0;s<5;s++){const o=(Math.random()-.5)*thick;ctx.fillRect(b.x+nx*o,b.y+ny*o,Math.random()*6,Math.random()*4);}
+    }
+    ctx.globalAlpha=1;
+  }
+  // don't paint when the press starts on interactive UI or the demos
+  const skip='button,a,input,textarea,[contenteditable="true"],.chip,.sw,.dot-nav,.gw-chip,.motif-cell,#rippleCanvas';
+  function down(e){
+    if(!ctx||document.body.classList.contains('editing'))return;
+    if(e.target.closest&&e.target.closest(skip))return;
+    painting=true;last=pt(e);
+  }
+  function move(e){if(!painting||!ctx)return;const p=pt(e);seg(last,p);last=p;}
+  function up(){painting=false;last=null;}
+  function clear(){if(ctx)ctx.clearRect(0,0,W,H);}
+  function init(){
+    if(!canvas)return;
+    addEventListener('pointerdown',down);
+    addEventListener('pointermove',move,{passive:true});
+    addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  }
+  return {init,clear};
+})();
+
+/* =======================================================
+   GENERATIVE MOTIFS (slide 7) — a field of procedural LastBench marks
+   Vocabulary: dot grids, arcs, brush marks, hatch, rings, waves, scatter.
+   Click a tile to respin one; Regenerate respins the whole field.
+   ======================================================= */
+const MotifGen=(()=>{
+  const N=10,BLUE='#2540E6',INK='#141416',LIGHT='#C6D0FF',PAPER='#FFFFFF';
+  let cells=[];
+  const R=(a,b)=>a+Math.random()*(b-a), Ri=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
+  function draw(cv){
+    const dpr=2,W=cv.clientWidth||300,H=cv.clientHeight||270,x=cv.getContext('2d');
+    cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+    const inv=Math.random()<.34;                       // white-on-blue variant
+    const bg=inv?BLUE:PAPER, fg=inv?PAPER:BLUE, fg2=inv?LIGHT:INK;
+    x.fillStyle=bg;x.fillRect(0,0,W,H);
+    x.strokeStyle=fg;x.fillStyle=fg;x.lineCap='round';
+    const pad=26,w=W-pad*2,h=H-pad*2;
+    const type=pick(['dots','dots','arcs','brush','hatch','rings','waves','scatter']);
+    if(type==='dots'){
+      const cols=Ri(4,7),rows=Ri(4,7),gx=w/(cols-1),gy=h/(rows-1);
+      for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){
+        const cx=pad+c*gx,cy=pad+r*gy,rad=R(3,Math.min(gx,gy)*.42);
+        x.beginPath();x.arc(cx,cy,rad,0,7);
+        if(Math.random()<.6){x.fill();}else{x.lineWidth=R(1.5,3);x.stroke();}
+      }
+    }else if(type==='arcs'){
+      const cx=Math.random()<.5?pad:W-pad,cy=Math.random()<.5?pad:H-pad,n=Ri(4,8),step=Math.min(w,h)/n;
+      for(let i=1;i<=n;i++){x.beginPath();x.lineWidth=R(2,7);x.arc(cx,cy,step*i,0,Math.PI*2);x.stroke();}
+    }else if(type==='brush'){
+      const y0=R(pad+10,H-pad-10),ang=R(-.5,.5),strands=22;
+      for(let i=0;i<strands;i++){const off=(i/(strands-1)-.5)*R(50,110);
+        x.globalAlpha=.12+.06*(1-Math.abs(i/(strands-1)-.5)*2);x.lineWidth=2.4;
+        x.beginPath();x.moveTo(pad,y0+off);
+        x.bezierCurveTo(W*.35,y0+off+Math.sin(ang)*40,W*.65,y0+off-Math.sin(ang)*40,W-pad,y0+off);x.stroke();}
+      x.globalAlpha=1;
+    }else if(type==='hatch'){
+      const ang=pick([0,Math.PI/4,-Math.PI/4,Math.PI/2]),gap=R(10,22),diag=Math.hypot(W,H);
+      x.save();x.translate(W/2,H/2);x.rotate(ang);
+      for(let d=-diag/2;d<diag/2;d+=gap){x.lineWidth=R(1.5,5);x.beginPath();x.moveTo(d,-diag/2);x.lineTo(d,diag/2);x.stroke();}
+      x.restore();
+    }else if(type==='rings'){
+      const cx=W/2,cy=H/2,n=Ri(4,9),step=Math.min(w,h)/2/n;
+      for(let i=1;i<=n;i++){x.lineWidth=R(1.5,4);x.beginPath();x.arc(cx,cy,step*i,0,Math.PI*2);x.stroke();}
+    }else if(type==='waves'){
+      const rows=Ri(4,7),amp=R(8,20);
+      for(let r=0;r<rows;r++){const y0=pad+ (h/(rows-1))*r;x.lineWidth=R(2,4);x.beginPath();
+        for(let px=pad;px<=W-pad;px+=6){const y=y0+Math.sin((px/W)*Math.PI*R(2,4)+r)*amp;px===pad?x.moveTo(px,y):x.lineTo(px,y);}x.stroke();}
+    }else{ // scatter blocks
+      const n=Ri(18,44);for(let i=0;i<n;i++){const s=R(6,20);x.globalAlpha=R(.4,1);x.fillRect(R(pad,W-pad),R(pad,H-pad),s,s);}x.globalAlpha=1;
+    }
+    // occasional accent dot (their mark), fg2
+    if(Math.random()<.5){x.fillStyle=fg2;x.beginPath();x.arc(R(pad,W-pad),R(pad,H-pad),R(4,9),0,7);x.fill();}
+  }
+  function init(){
+    const grid=document.getElementById('motifGrid');if(!grid)return;grid.innerHTML='';cells=[];
+    for(let i=0;i<N;i++){
+      const d=document.createElement('div');d.className='motif-cell';
+      const cv=document.createElement('canvas');d.appendChild(cv);grid.appendChild(d);cells.push(cv);
+      d.addEventListener('click',()=>draw(cv));           // respin just this tile
+    }
+    // draw after layout so clientWidth is known
+    requestAnimationFrame(()=>cells.forEach(draw));
+    document.getElementById('motifRegen').addEventListener('click',()=>cells.forEach(draw));
+  }
+  return {init};
+})();
+
+/* =======================================================
+   PERSISTENCE — save/restore edits to localStorage (this browser)
+   ======================================================= */
+function cleanInner(node){
+  const c=node.cloneNode(true);
+  c.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+  c.querySelectorAll('.slide').forEach(s=>s.classList.remove('active','visible'));
+  return c.innerHTML;
+}
+function saveDeck(){try{localStorage.setItem(STORE,cleanInner(document.getElementById('deckStage')));}catch(e){}}
+
+/* =======================================================
+   AUTHOR MODE — editable text + slide manager
+   ======================================================= */
+// block-level text elements that become directly editable (containers, not descendants)
+const EDIT_SEL=['.cover-title','.cover-sub','.stmt','.stmt-sub','.eyebrow','.lead','.panel-title','.panel-line',
+  '.ihead','.sub','.chead','.contact','.rtitle','.ripple-card p','.ripple-seed','.tool-card h3','.beat .v',
+  '.show-card h3','.show-card p','.stack','.prin .pt','.gw-chip','.section-head .accent'].map(s=>'#deckStage '+s).join(',');
+
+const editor={
+  isActive:false,
+  setEditable(on){
+    document.querySelectorAll('#deckStage [contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+    if(on)document.querySelectorAll(EDIT_SEL).forEach(el=>el.setAttribute('contenteditable','true'));
+  },
+  toggle(force){
+    this.isActive=(force==null)?!this.isActive:force;
+    document.body.classList.toggle('editing',this.isActive);
+    document.getElementById('editToggle').classList.toggle('active',this.isActive);
+    document.getElementById('editBanner').classList.toggle('show',this.isActive);
+    document.getElementById('smPanel').classList.toggle('show',this.isActive);
+    this.setEditable(this.isActive);
+    if(this.isActive){SM.build();}else{saveDeck();this.flash('Saved ✓');}
+  },
+  flash(msg){const b=document.getElementById('editBanner');b.textContent=msg;b.classList.add('show');
+    setTimeout(()=>{if(!this.isActive)b.classList.remove('show');
+      else b.textContent='Author mode — edit text · reorder / add / delete in the panel';},1200);}
+};
+
+const SM=(()=>{
+  const listEl=()=>document.getElementById('smList');
+  const slides=()=>[...document.querySelectorAll('#deckStage .slide')];
+  let dragFrom=null;
+  function isOpen(){return document.getElementById('smPanel').classList.contains('show');}
+  function label(s){return window.deck?deck.slideLabel(s):'Slide';}
+  function build(){
+    const L=listEl();L.innerHTML='';
+    const arr=slides();document.getElementById('smCount').textContent='('+arr.length+')';
+    arr.forEach((s,i)=>{
+      const row=document.createElement('div');
+      row.className='sm-row'+(window.deck&&deck.i===i?' cur':'');row.draggable=true;
+      row.innerHTML='<span class="hd">⠿</span><span class="n">'+(i+1)+'</span><span class="t"></span><button class="del" title="Delete slide">🗑</button>';
+      row.querySelector('.t').textContent=label(s);
+      row.addEventListener('click',e=>{if(e.target.closest('.del'))return;deck.go(i);mark(i);});
+      row.querySelector('.del').addEventListener('click',e=>{e.stopPropagation();del(i);});
+      row.addEventListener('dragstart',()=>{dragFrom=i;row.classList.add('dragging');});
+      row.addEventListener('dragend',()=>{row.classList.remove('dragging');clearOver();});
+      row.addEventListener('dragover',e=>{e.preventDefault();clearOver();row.classList.add('drag-over');});
+      row.addEventListener('drop',e=>{e.preventDefault();move(dragFrom,i);});
+      L.appendChild(row);
+    });
+  }
+  function clearOver(){[...listEl().children].forEach(r=>r.classList.remove('drag-over'));}
+  function mark(i){[...listEl().children].forEach((r,k)=>r.classList.toggle('cur',k===i));}
+  function move(from,to){
+    if(from==null||from===to)return;const arr=slides();const node=arr[from],target=arr[to];
+    if(from<to)target.after(node);else target.before(node);
+    const ni=slides().indexOf(node);deck.refresh(ni);build();save();
+  }
+  function newSlide(){
+    const s=document.createElement('section');s.className='slide';
+    s.innerHTML='<div class="pad" style="justify-content:center"><div class="eyebrow">Section</div>'+
+      '<h2 class="stmt">New slide</h2><p class="stmt-sub">Add your content…</p></div>';
+    return s;
+  }
+  function add(){
+    const cur=slides()[deck.i];cur.after(newSlide());
+    const ni=deck.i+1;deck.refresh(ni);editor.setEditable(true);build();save();
+  }
+  function duplicate(){
+    const cur=slides()[deck.i];const c=cur.cloneNode(true);
+    c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id')); // clone becomes a static copy (no dup IDs)
+    c.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+    cur.after(c);const ni=deck.i+1;deck.refresh(ni);editor.setEditable(true);build();save();
+  }
+  function del(i){
+    const arr=slides();if(arr.length<=1){editor.flash('Can’t delete the last slide');return;}
+    arr[i].remove();deck.refresh(Math.min(i,slides().length-1));build();save();
+  }
+  function save(){saveDeck();editor.flash('Saved ✓');}
+  function exportDeck(){
+    const html=document.documentElement.cloneNode(true);
+    html.setAttribute('data-exported','1');
+    html.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+    html.querySelectorAll('.slide').forEach(s=>s.classList.remove('active','visible'));
+    const body=html.querySelector('body');if(body)body.classList.remove('editing');
+    ['#smPanel','#editBanner','#editToggle'].forEach(sel=>{const el=html.querySelector(sel);if(el)el.classList.remove('show','active');});
+    const out='<!DOCTYPE html>\n'+html.outerHTML;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/html'}));
+    a.download='folk-cricket-deck.html';a.click();editor.flash('Exported ⬇');
+  }
+  function init(){
+    document.getElementById('smAdd').onclick=add;
+    document.getElementById('smDup').onclick=duplicate;
+    document.getElementById('smExport').onclick=exportDeck;
+    document.getElementById('smReset').onclick=()=>{if(confirm('Reset to the original deck? This clears edits saved in this browser.')){localStorage.removeItem(STORE);location.reload();}};
+  }
+  return {init,build,mark,isOpen};
+})();
+
+// edit toggle hover + keys + debounced autosave while typing
+(function(){
+  const hot=document.getElementById('editHotzone'),tog=document.getElementById('editToggle');let ht=null,st=null;
+  hot.addEventListener('mouseenter',()=>{clearTimeout(ht);tog.classList.add('show');});
+  hot.addEventListener('mouseleave',()=>{ht=setTimeout(()=>{if(!editor.isActive)tog.classList.remove('show');},400);});
+  tog.addEventListener('mouseenter',()=>clearTimeout(ht));
+  tog.addEventListener('mouseleave',()=>{ht=setTimeout(()=>{if(!editor.isActive)tog.classList.remove('show');},400);});
+  tog.addEventListener('click',()=>editor.toggle());
+  hot.addEventListener('click',()=>editor.toggle());
+  document.addEventListener('keydown',e=>{
+    if((e.key==='e'||e.key==='E')&&!e.target.getAttribute('contenteditable'))editor.toggle();
+    if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveDeck();editor.flash('Saved ✓');}
+  });
+  document.getElementById('deckStage').addEventListener('input',()=>{clearTimeout(st);st=setTimeout(saveDeck,800);});
+})();
+
+/* =======================================================
+   BOOT — wait for fonts so canvas/preview measure correctly
+   ======================================================= */
+let booted=false;
+function boot(){if(booted)return;booted=true;PG.init();ripple.init();MotifGen.init();brush.init();window.deck=new Deck();window.SM=SM;SM.init();}
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(boot);setTimeout(boot,1500);}
+else{window.addEventListener('load',boot);}
+</script>
+</body>
+</html>
